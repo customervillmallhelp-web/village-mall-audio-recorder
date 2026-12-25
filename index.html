@@ -1,0 +1,328 @@
+
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#166534">
+<title>Village Mall Audio Recorder</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;
+  padding:20px;
+  background:#f1f5f9;
+  font-family:Arial,sans-serif;
+  color:#1e293b;
+}
+.container{
+  max-width:520px;
+  margin:25px auto;
+  background:white;
+  padding:22px;
+  border-radius:16px;
+  box-shadow:0 4px 18px #00000012;
+}
+h2{text-align:center;color:#166534}
+.subtitle{text-align:center;color:#64748b}
+.status{
+  padding:14px;
+  background:#f1f5f9;
+  border-radius:10px;
+  margin:20px 0;
+  text-align:center;
+  font-weight:bold;
+}
+.buttons{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:10px;
+}
+button{
+  border:0;
+  padding:14px 10px;
+  border-radius:9px;
+  font-size:16px;
+  font-weight:bold;
+  cursor:pointer;
+}
+button:disabled{opacity:.4;cursor:not-allowed}
+.start,.save{background:#15803d;color:white}
+.pause{background:#f59e0b;color:white}
+.resume{background:#2563eb;color:white}
+.stop{background:#dc2626;color:white}
+.download{background:#475569;color:white}
+.preview{margin-top:22px}
+audio{width:100%;margin:12px 0}
+.info{
+  font-size:13px;
+  color:#64748b;
+  line-height:1.7;
+  margin-top:18px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h2>🎙️ Village Mall</h2>
+<p class="subtitle">Customer Audio Recorder</p>
+
+<div id="status" class="status">
+Recording শুরু করার জন্য Start চাপুন।
+</div>
+
+<div class="buttons">
+<button id="start" class="start">● Start</button>
+<button id="pause" class="pause" disabled>Ⅱ Pause</button>
+<button id="resume" class="resume" disabled>▶ Resume</button>
+<button id="stop" class="stop" disabled>■ Stop</button>
+</div>
+
+<div id="previewBox" class="preview" hidden>
+<h3>Recording Preview</h3>
+<audio id="audioPreview" controls></audio>
+
+<p id="fileInfo"></p>
+
+<div class="buttons">
+<button id="download" class="download">
+Download Audio
+</button>
+<button id="save" class="save">
+Save Recording
+</button>
+</div>
+</div>
+
+<p class="info">
+• Recording শুরু করার আগে Microphone Permission Allow করুন।<br>
+• Recording শেষ হলে Preview শুনে নিন।<br>
+• Original Audio অক্ষত রেখে Download করা যাবে।<br>
+• Customer-এর সম্মতি নিয়ে কথোপকথন রেকর্ড করুন।
+</p>
+
+</div>
+
+<script>
+let recorder = null;
+let stream = null;
+let chunks = [];
+let audioBlob = null;
+let audioUrl = null;
+let audioExtension = 'webm';
+
+const $ = id => document.getElementById(id);
+
+function status(message){
+  $('status').textContent = message;
+}
+
+function stopStream(){
+  if(stream){
+    stream.getTracks().forEach(track => track.stop());
+    stream = null;
+  }
+}
+
+function resetButtons(){
+  $('start').disabled = false;
+  $('pause').disabled = true;
+  $('resume').disabled = true;
+  $('stop').disabled = true;
+}
+
+$('start').addEventListener('click', async function(){
+
+  try{
+
+    if(!navigator.mediaDevices ||
+       !navigator.mediaDevices.getUserMedia ||
+       typeof MediaRecorder === 'undefined'){
+      throw new Error('এই Browser-এ Audio Recording সমর্থিত নয়।');
+    }
+
+    if(!window.isSecureContext){
+      throw new Error('HTTPS Connection প্রয়োজন।');
+    }
+
+    stream = await navigator.mediaDevices.getUserMedia({
+      audio:true
+    });
+
+    chunks = [];
+    audioBlob = null;
+
+    if(audioUrl){
+      URL.revokeObjectURL(audioUrl);
+      audioUrl = null;
+    }
+
+    const types = [
+      'audio/webm;codecs=opus',
+      'audio/webm',
+      'audio/mp4',
+      'audio/ogg;codecs=opus'
+    ];
+
+    let mime = '';
+
+    for(const type of types){
+      if(MediaRecorder.isTypeSupported(type)){
+        mime = type;
+        break;
+      }
+    }
+
+    recorder = mime
+      ? new MediaRecorder(stream,{mimeType:mime})
+      : new MediaRecorder(stream);
+
+    recorder.ondataavailable = function(e){
+      if(e.data && e.data.size){
+        chunks.push(e.data);
+      }
+    };
+
+    recorder.onstop = function(){
+
+      audioBlob = new Blob(chunks,{
+        type:recorder.mimeType || 'audio/webm'
+      });
+
+      audioUrl = URL.createObjectURL(audioBlob);
+
+      $('audioPreview').src = audioUrl;
+      $('previewBox').hidden = false;
+
+      audioExtension =
+        audioBlob.type.includes('mp4') ? 'mp4' :
+        audioBlob.type.includes('ogg') ? 'ogg' :
+        audioBlob.type.includes('mpeg') ? 'mp3' : 'webm';
+
+      $('fileInfo').textContent =
+        'File Size: ' +
+        (audioBlob.size/1024/1024).toFixed(2) +
+        ' MB';
+
+      stopStream();
+      resetButtons();
+
+      status('Recording সম্পূর্ণ হয়েছে। Preview শুনুন।');
+    };
+
+    recorder.onerror = function(e){
+      status('Recording Error: ' +
+        (e.error?.message || 'Unknown Error'));
+      stopStream();
+      resetButtons();
+    };
+
+    recorder.start(1000);
+
+    $('start').disabled = true;
+    $('pause').disabled = false;
+    $('resume').disabled = true;
+    $('stop').disabled = false;
+
+    $('previewBox').hidden = true;
+
+    status('🔴 Recording চলছে...');
+
+  }catch(error){
+
+    stopStream();
+    resetButtons();
+
+    status(
+      'Error: ' + error.name +
+      ' | ' + error.message
+    );
+
+    console.error(error);
+  }
+});
+
+$('pause').addEventListener('click',function(){
+
+  if(recorder && recorder.state === 'recording'){
+    recorder.pause();
+
+    $('pause').disabled = true;
+    $('resume').disabled = false;
+
+    status('Recording Pause করা হয়েছে।');
+  }
+
+});
+
+$('resume').addEventListener('click',function(){
+
+  if(recorder && recorder.state === 'paused'){
+    recorder.resume();
+
+    $('pause').disabled = false;
+    $('resume').disabled = true;
+
+    status('🔴 Recording আবার চলছে...');
+  }
+
+});
+
+$('stop').addEventListener('click',function(){
+
+  if(recorder && recorder.state !== 'inactive'){
+    $('stop').disabled = true;
+    status('Recording প্রস্তুত হচ্ছে...');
+    recorder.stop();
+  }
+
+});
+
+$('download').addEventListener('click',function(){
+
+  if(!audioBlob) return;
+
+  const link = document.createElement('a');
+
+  link.href = audioUrl;
+  link.download =
+    'VillageMall_Conversation_' +
+    Date.now() + '.' + audioExtension;
+
+  link.click();
+
+});
+
+$('save').addEventListener('click',function(){
+
+  if(!audioBlob) return;
+
+  if(audioBlob.size > 8*1024*1024){
+    status('Audio 8 MB-এর বেশি। ছোট Recording করুন।');
+    return;
+  }
+
+  const link = document.createElement('a');
+
+  link.href = audioUrl;
+  link.download =
+    'VillageMall_Conversation_' +
+    Date.now() + '.' + audioExtension;
+
+  link.click();
+
+  status('Audio Download শুরু হয়েছে।');
+});
+
+window.addEventListener('beforeunload',function(){
+  stopStream();
+  if(audioUrl) URL.revokeObjectURL(audioUrl);
+});
+</script>
+
+</body>
+</html>
