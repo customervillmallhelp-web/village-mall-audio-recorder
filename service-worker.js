@@ -1,4 +1,4 @@
-const CACHE_NAME = "village-mall-recorder-v1";
+const CACHE_NAME = "village-mall-recorder-v2";
 
 const FILES_TO_CACHE = [
   "./",
