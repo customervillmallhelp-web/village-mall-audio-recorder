@@ -298,7 +298,7 @@ $('download').addEventListener('click',function(){
 
 });
 
-$('save').addEventListener('click', function() {
+$('save').addEventListener('click', async function() {
 
   if (!audioBlob) return;
 
@@ -308,7 +308,7 @@ $('save').addEventListener('click', function() {
   }
 
   if (!window.opener || window.opener.closed) {
-    status('Customer App-এর Tab পাওয়া যায়নি।');
+    status('Customer App-এর Tab পাওয়া যায়নি। Customer App থেকে Recorder খুলুন।');
     return;
   }
 
@@ -321,23 +321,35 @@ $('save').addEventListener('click', function() {
     return;
   }
 
-  if (
-    parentOrigin !== 'https://script.google.com' &&
-    !/^https:\/\/[a-z0-9-]+\.googleusercontent\.com$/i.test(parentOrigin)
-  ) {
-    status('অজানা Customer App Origin।');
+  const allowedParent =
+    parentOrigin === 'https://script.google.com' ||
+    /^https:\/\/([a-z0-9-]+\.)*googleusercontent\.com$/i.test(parentOrigin);
+
+  if (!allowedParent) {
+    status('অজানা Customer App Origin। আবার Customer App থেকে Recorder খুলুন।');
     return;
   }
 
-  window.opener.postMessage(
-    {
-      type: 'AUDIO_RECORDER_COMPLETE',
-      audioBlob: audioBlob
-    },
-    parentOrigin
-  );
+  try {
 
-  status('Audio Customer App-এ পাঠানো হয়েছে।');
+    const buffer = await audioBlob.arrayBuffer();
+
+    window.opener.postMessage(
+      {
+        type: 'AUDIO_RECORDER_COMPLETE',
+        mimeType: audioBlob.type || 'audio/webm',
+        audioBuffer: buffer
+      },
+      parentOrigin,
+      [buffer]
+    );
+
+    status('Audio Customer App-এ পাঠানো হয়েছে।');
+
+  } catch (error) {
+    status('Audio পাঠানো যায়নি: ' + (error.message || error));
+  }
+
 });
   
 window.addEventListener('beforeunload',function(){
