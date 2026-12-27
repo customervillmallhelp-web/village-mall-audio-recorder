@@ -298,27 +298,48 @@ $('download').addEventListener('click',function(){
 
 });
 
-$('save').addEventListener('click',function(){
+$('save').addEventListener('click', function() {
 
-  if(!audioBlob) return;
+  if (!audioBlob) return;
 
-  if(audioBlob.size > 8*1024*1024){
+  if (audioBlob.size > 8 * 1024 * 1024) {
     status('Audio 8 MB-এর বেশি। ছোট Recording করুন।');
     return;
   }
 
-  const link = document.createElement('a');
+  if (!window.opener || window.opener.closed) {
+    status('Customer App-এর Tab পাওয়া যায়নি।');
+    return;
+  }
 
-  link.href = audioUrl;
-  link.download =
-    'VillageMall_Conversation_' +
-    Date.now() + '.' + audioExtension;
+  let parentOrigin = '';
 
-  link.click();
+  try {
+    parentOrigin = new URL(document.referrer).origin;
+  } catch (error) {
+    status('Customer App-এর নিরাপদ সংযোগ পাওয়া যায়নি।');
+    return;
+  }
 
-  status('Audio Download শুরু হয়েছে।');
+  if (
+    parentOrigin !== 'https://script.google.com' &&
+    !/^https:\/\/[a-z0-9-]+\.googleusercontent\.com$/i.test(parentOrigin)
+  ) {
+    status('অজানা Customer App Origin।');
+    return;
+  }
+
+  window.opener.postMessage(
+    {
+      type: 'AUDIO_RECORDER_COMPLETE',
+      audioBlob: audioBlob
+    },
+    parentOrigin
+  );
+
+  status('Audio Customer App-এ পাঠানো হয়েছে।');
 });
-
+  
 window.addEventListener('beforeunload',function(){
   stopStream();
   if(audioUrl) URL.revokeObjectURL(audioUrl);
