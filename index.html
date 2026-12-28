@@ -143,13 +143,16 @@ function resetButtons(){
 $('closeRecorder').addEventListener('click', function(){
 
   if (recorder && recorder.state !== 'inactive') {
+    alert('আগে Stop করুন। তারপর Close করুন।');
+    return;
+  }
+
+  if (audioBlob) {
     const confirmClose = confirm(
-      'Recording এখনও চলছে। বন্ধ করলে Recording হারিয়ে যেতে পারে। বন্ধ করবেন?'
+      'Recording এখনও Save করা হয়নি। বন্ধ করলে Recording হারিয়ে যাবে। বন্ধ করবেন?'
     );
 
     if (!confirmClose) return;
-
-    recorder.stop();
   }
 
   stopStream();
@@ -157,7 +160,7 @@ $('closeRecorder').addEventListener('click', function(){
   if (window.opener && !window.opener.closed) {
     window.close();
   } else {
-    history.back();
+    status('এই Recorder Tab স্বয়ংক্রিয়ভাবে বন্ধ করা যাচ্ছে না।');
   }
 
 });
