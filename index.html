@@ -70,6 +70,10 @@ audio{width:100%;margin:12px 0}
 <div class="container">
 
 <h2>🎙️ Village Mall</h2>
+  <button id="closeRecorder" type="button"
+  style="width:100%;background:#64748b;color:white;margin-bottom:12px;">
+  ✕ Close Recorder
+</button>
 <p class="subtitle">Customer Audio Recorder</p>
 
 <div id="status" class="status">
@@ -136,6 +140,28 @@ function resetButtons(){
   $('stop').disabled = true;
 }
 
+$('closeRecorder').addEventListener('click', function(){
+
+  if (recorder && recorder.state !== 'inactive') {
+    const confirmClose = confirm(
+      'Recording এখনও চলছে। বন্ধ করলে Recording হারিয়ে যেতে পারে। বন্ধ করবেন?'
+    );
+
+    if (!confirmClose) return;
+
+    recorder.stop();
+  }
+
+  stopStream();
+
+  if (window.opener && !window.opener.closed) {
+    window.close();
+  } else {
+    history.back();
+  }
+
+});
+  
 $('start').addEventListener('click', async function(){
 
   try{
