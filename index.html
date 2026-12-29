@@ -396,7 +396,7 @@ if ("serviceWorker" in navigator) {
   });
 }
 
- window.addEventListener('message', function(event) {
+window.addEventListener('message', function(event) {
 
   console.log('PARENT MESSAGE RECEIVED:', event.origin, event.data);
 
@@ -407,10 +407,7 @@ if ("serviceWorker" in navigator) {
   if (!allowedParent) return;
   if (event.source !== window.opener) return;
 
-  if (
-    event.data &&
-    event.data.type === 'AUDIO_UPLOAD_SAVED'
-  ) {
+  if (event.data && event.data.type === 'AUDIO_UPLOAD_SAVED') {
 
     status('Audio সফলভাবে Save হয়েছে। Recorder বন্ধ হচ্ছে...');
 
@@ -438,9 +435,10 @@ if ("serviceWorker" in navigator) {
     setTimeout(function() {
       window.close();
     }, 800);
-
   }
-
 });
+</script>
 </body>
 </html>
+
+
