@@ -396,7 +396,9 @@ if ("serviceWorker" in navigator) {
   });
 }
 
-  window.addEventListener('message', function(event) {
+ window.addEventListener('message', function(event) {
+
+  console.log('PARENT MESSAGE RECEIVED:', event.origin, event.data);
 
   const allowedParent =
     event.origin === 'https://script.google.com' ||
@@ -412,9 +414,26 @@ if ("serviceWorker" in navigator) {
 
     status('Audio সফলভাবে Save হয়েছে। Recorder বন্ধ হচ্ছে...');
 
+    // Recording Data Clear
     audioBlob = null;
+    chunks = [];
+
+    // Audio Preview Clear
+    $('audioPreview').pause();
+    $('audioPreview').removeAttribute('src');
+    $('audioPreview').load();
+
+    $('previewBox').hidden = true;
+    $('fileInfo').textContent = '';
+
+    // Audio URL Release
+    if (audioUrl) {
+      URL.revokeObjectURL(audioUrl);
+      audioUrl = null;
+    }
 
     stopStream();
+    resetButtons();
 
     setTimeout(function() {
       window.close();
@@ -423,6 +442,5 @@ if ("serviceWorker" in navigator) {
   }
 
 });
-</script>
 </body>
 </html>
